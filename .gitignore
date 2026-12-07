@@ -1,0 +1,10 @@
+*.pdf
+__pycache__/
+*.pyc
+.ivy2/
+reporte/*.aux
+reporte/*.log
+reporte/*.out
+reporte/*.fls
+reporte/*.fdb_latexmk
+reporte/*.toc

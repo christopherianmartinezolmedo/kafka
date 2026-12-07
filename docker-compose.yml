@@ -1,0 +1,63 @@
+# Kafka (KRaft, sin Zookeeper) + MongoDB + contenedor "app" con Python/PySpark
+services:
+  kafka-broker-1:
+    image: confluentinc/cp-kafka:7.7.1
+    container_name: kafka-broker-1
+    environment:
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_NODE_ID: 1
+      CLUSTER_ID: "q1Sh-9_ISia_zwGINzRvyQ"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      KAFKA_LISTENERS: "INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093"
+      # INTERNAL: contenedores de la red de compose | EXTERNAL: tu maquina (localhost:9092)
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka-broker-1:29092,EXTERNAL://localhost:9092"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "INTERNAL"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka-broker-1:9093"
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:29092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  mongodb:
+    image: mongo:7
+    container_name: kafka-mongodb
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  app:
+    build: .
+    container_name: kafka-app
+    command: sleep infinity
+    working_dir: /work
+    environment:
+      KAFKA_BOOTSTRAP: "kafka-broker-1:29092"
+      MONGO_URI: "mongodb://mongodb:27017"
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - .:/work
+    ports:               # Spark UI de spark_conteo (4045) y spark_ventana (4046)
+      - "127.0.0.1:4045:4045"
+      - "127.0.0.1:4046:4046"
+    depends_on:
+      kafka-broker-1:
+        condition: service_healthy
+      mongodb:
+        condition: service_started
+
+volumes:
+  kafka-data:
+  mongo-data:

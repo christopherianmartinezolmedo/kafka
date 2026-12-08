@@ -38,7 +38,10 @@ services:
       - mongo-data:/data/db
 
   app:
-    build: .
+    build:
+      context: .
+      args:
+        BASE: ${SPARK_BASE:-python:3.11-slim}
     container_name: kafka-app
     command: sleep infinity
     working_dir: /work

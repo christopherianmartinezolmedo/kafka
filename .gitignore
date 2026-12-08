@@ -8,3 +8,4 @@ reporte/*.out
 reporte/*.fls
 reporte/*.fdb_latexmk
 reporte/*.toc
+.env

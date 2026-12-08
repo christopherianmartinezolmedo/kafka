@@ -2,7 +2,7 @@
 
 Manejo Masivo de Datos (UPQ) · Christopher Ian Martínez Olmedo · IDIA 222 · Prof. Javier Moya Moya
 
-Kafka en modo **KRaft** (sin Zookeeper) + MongoDB + PySpark 3.5.3, todo en Docker.
+Kafka en modo **KRaft** (sin Zookeeper) + MongoDB + PySpark, todo en Docker.
 
 ## Qué hace cada script
 
@@ -47,7 +47,7 @@ Cierra un consumidor con `Ctrl+C` y observa el rebalanceo: otro absorbe su parti
 ### Actividad 3
 Spark lee con `startingOffsets=latest` (solo alertas nuevas). Para incluir las ya guardadas:
 `docker exec -e STARTING_OFFSETS=earliest -it kafka-app python -u actividad3/spark_conteo.py`.
-El conector `spark-sql-kafka-0-10_2.12:3.5.3` ya viene precargado en la imagen.
+El conector `spark-sql-kafka` (versión acorde a PySpark, ver `sparkpkg.py`) ya viene precargado en la imagen.
 
 ## Puertos
 `9092` Kafka · `27017` MongoDB · `4045` Spark UI (conteo) · `4046` Spark UI (ventana)

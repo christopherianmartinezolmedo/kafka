@@ -1,0 +1,745 @@
+\documentclass{report}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper, margin=2.5cm]{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{fvextra}
+
+% Colores de la UPQ
+\definecolor{UPQguinda}{HTML}{762335}
+\definecolor{UPQazul}{HTML}{1E254A}
+
+% Marco institucional (dos lineas alrededor de cada pagina)
+\AddToShipoutPictureBG{
+    \begin{tikzpicture}[remember picture, overlay]
+        \draw[UPQguinda, line width=6pt]
+            ([shift={(1.4cm,-1.4cm)}]current page.north west)
+            rectangle
+            ([shift={(-1.4cm,1.4cm)}]current page.south east);
+        \draw[UPQazul, line width=6pt]
+            ([shift={(1.55cm,-1.55cm)}]current page.north west)
+            rectangle
+            ([shift={(-1.55cm,1.55cm)}]current page.south east);
+    \end{tikzpicture}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.8em}
+
+\usepackage{url}
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\Large Universidad Politécnica de Querétaro}\\
+\vspace{0.5cm}
+{\Large Ingenieria en Datos e Inteligencia Artificial}\\
+\vspace{1cm}
+\includegraphics[width=6cm]{UPQ-Logo.png}
+
+\vspace{1cm}
+{\huge \bfseries Apache Kafka}\\
+{\Large Consumer groups, pipeline de topics y Spark Structured Streaming}\\
+\vspace{1.5cm}
+
+{\Large Materia: \\Manejo masivo de datos}
+\vspace{1.5cm}
+
+{\Large Grupo: \\IDIA 222}\\
+\vspace{1.5cm}
+
+{\Large Integrantes:}\\
+
+{\Large Martínez Olmedo Christopher Ian}\\
+
+\vspace{1cm}
+{\Large Asesor:\\Javier Moya Moya}\\
+
+\vspace{1.5cm}
+{\Large Fecha: diciembre de 2026}
+\end{titlepage}
+
+\chapter*{Repositorio}
+\textbf{Repositorio de GitHub (p\'ublico):} \url{https://github.com/christopherianmartinezolmedo/kafka}
+
+Alumno: Mart\'inez Olmedo Christopher Ian \quad Materia: Manejo masivo de datos \quad Grupo: IDIA 222
+
+El repositorio contiene los scripts de la pr\'actica guiada y de las tres actividades, el \texttt{docker-compose.yml}
+(Kafka en modo KRaft, MongoDB y un contenedor con Python y PySpark), los scripts para levantar la demo y un
+\texttt{README.md} que explica qu\'e hace cada script.
+\tableofcontents
+\newpage
+
+\section{Entorno y arquitectura}
+Se usa Kafka en modo \textbf{KRaft} (sin Zookeeper) con un \'unico broker (\texttt{kafka-broker-1}), MongoDB 7 y un contenedor
+\texttt{kafka-app} con Python 3.11, \texttt{kafka-python-ng}, \texttt{pymongo} y PySpark 3.5.3 (con el conector
+\texttt{spark-sql-kafka-0-10\_2.12:3.5.3} precargado). Todo se levanta con \texttt{./iniciar.sh}.
+
+\begin{Verbatim}[fontsize=\footnotesize,frame=single]
+[productor_sensor.py] -> telemetria-bruta -> [filtro_alertas.py] -> alertas-criticas
+                                                                       |-> [consumidor_mongodb.py] -> MongoDB
+                                                                       |-> [spark_conteo.py]   (UI :4045)
+                                                                       '-> [spark_ventana.py]  (UI :4046)
+\end{Verbatim}
+\textbf{Codigo} (\texttt{docker-compose.yml}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+# Kafka (KRaft, sin Zookeeper) + MongoDB + contenedor "app" con Python/PySpark
+services:
+  kafka-broker-1:
+    image: confluentinc/cp-kafka:7.7.1
+    container_name: kafka-broker-1
+    environment:
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_NODE_ID: 1
+      CLUSTER_ID: "q1Sh-9_ISia_zwGINzRvyQ"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      KAFKA_LISTENERS: "INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093"
+      # INTERNAL: contenedores de la red de compose | EXTERNAL: tu maquina (localhost:9092)
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka-broker-1:29092,EXTERNAL://localhost:9092"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "INTERNAL"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka-broker-1:9093"
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:29092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  mongodb:
+    image: mongo:7
+    container_name: kafka-mongodb
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  app:
+    build:
+      context: .
+      args:
+        BASE: ${SPARK_BASE:-python:3.11-slim}
+    container_name: kafka-app
+    command: sleep infinity
+    working_dir: /work
+    environment:
+      KAFKA_BOOTSTRAP: "kafka-broker-1:29092"
+      MONGO_URI: "mongodb://mongodb:27017"
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - .:/work
+    ports:               # Spark UI de spark_conteo (4045) y spark_ventana (4046)
+      - "127.0.0.1:4045:4045"
+      - "127.0.0.1:4046:4046"
+    depends_on:
+      kafka-broker-1:
+        condition: service_healthy
+      mongodb:
+        condition: service_started
+
+volumes:
+  kafka-data:
+  mongo-data:
+\end{Verbatim}
+
+\section{Pr\'actica guiada: escalabilidad con Consumer Groups}
+Topic \texttt{votos-eurovision} con 3 particiones; el productor usa el usuario como \emph{key} para que todos sus votos caigan en la misma partici\'on. Se lanzan 3 consumidores del mismo grupo (\texttt{grupo-escrutinio}): cada uno recibe una partici\'on distinta.
+\textbf{Captura: descripcion del topic (3 particiones)}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Topic: votos-eurovision	TopicId: v3yjSoxnRsCf8t5FL-a7XQ	PartitionCount: 3	ReplicationFactor: 1	Configs:
+	Topic: votos-eurovision	Partition: 0	Leader: 1	Replicas: 1	Isr: 1
+	Topic: votos-eurovision	Partition: 1	Leader: 1	Replicas: 1	Isr: 1
+	Topic: votos-eurovision	Partition: 2	Leader: 1	Replicas: 1	Isr: 1
+\end{Verbatim}
+\textbf{Codigo} (\texttt{practica\_guiada/productor\_votos.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Practica guiada: App de votacion. Envia votos con KEY = usuario (misma partición => orden garantizado)."""
+import json, os, random, time
+from kafka import KafkaProducer
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+producer = KafkaProducer(
+    bootstrap_servers=[BOOT],
+    value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+    key_serializer=lambda k: k.encode("utf-8"))
+
+candidatos = ["Alice", "Bob", "Charlie", "Diana"]
+print(" App de Votación iniciada. Enviando votos...")
+for i in range(1, 1000):
+    id_usuario = f"usuario-{random.randint(1, 5)}"
+    mensaje = {"id_voto": i, "candidato": random.choice(candidatos), "origen": "App iOS"}
+    producer.send("votos-eurovision", key=id_usuario, value=mensaje)
+    print(f"Enviado {id_usuario}: {mensaje}")
+    time.sleep(1)
+producer.close()
+\end{Verbatim}
+\textbf{Codigo} (\texttt{practica\_guiada/consumidor\_votos.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Practica guiada: Centro de escrutinio. Varios procesos con el mismo group_id se reparten las particiones."""
+import json, os
+from kafka import KafkaConsumer
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+consumer = KafkaConsumer(
+    "votos-eurovision",
+    bootstrap_servers=[BOOT],
+    group_id="grupo-escrutinio",
+    auto_offset_reset="earliest",
+    value_deserializer=lambda m: json.loads(m.decode("utf-8")),
+    key_deserializer=lambda k: k.decode("utf-8") if k else None)
+
+print(" Centro de Escrutinio iniciado. Esperando votos...")
+for mensaje in consumer:
+    print(f"Recibido Voto #{mensaje.value['id_voto']} en [Partición {mensaje.partition}] "
+          f"- Key: {mensaje.key} -> {mensaje.value['candidato']}")
+\end{Verbatim}
+\textbf{Captura: productor de votos con key}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+App de Votación iniciada. Enviando votos...
+Enviado usuario-4: {'id_voto': 1, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 2, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 3, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-5: {'id_voto': 4, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 5, 'candidato': 'Alice', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 6, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-5: {'id_voto': 7, 'candidato': 'Charlie', 'origen': 'App iOS'}
+   [... 14 lineas omitidas ...]
+Enviado usuario-2: {'id_voto': 22, 'candidato': 'Diana', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 23, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 24, 'candidato': 'Alice', 'origen': 'App iOS'}
+\end{Verbatim}
+\textbf{Captura: consumidor 1}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Centro de Escrutinio iniciado. Esperando votos...
+Recibido Voto #1 en [Partición 0] - Key: usuario-4 -> Bob
+Recibido Voto #8 en [Partición 0] - Key: usuario-4 -> Diana
+Recibido Voto #9 en [Partición 0] - Key: usuario-4 -> Bob
+Recibido Voto #18 en [Partición 0] - Key: usuario-4 -> Bob
+Recibido Voto #19 en [Partición 0] - Key: usuario-4 -> Alice
+Recibido Voto #21 en [Partición 0] - Key: usuario-4 -> Diana
+\end{Verbatim}
+\textbf{Captura: consumidor 2}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Centro de Escrutinio iniciado. Esperando votos...
+Recibido Voto #2 en [Partición 1] - Key: usuario-1 -> Bob
+Recibido Voto #3 en [Partición 1] - Key: usuario-1 -> Charlie
+Recibido Voto #5 en [Partición 1] - Key: usuario-2 -> Alice
+Recibido Voto #6 en [Partición 1] - Key: usuario-1 -> Bob
+Recibido Voto #12 en [Partición 1] - Key: usuario-2 -> Charlie
+Recibido Voto #13 en [Partición 1] - Key: usuario-1 -> Diana
+Recibido Voto #14 en [Partición 1] - Key: usuario-2 -> Diana
+   [... 3 lineas omitidas ...]
+Recibido Voto #22 en [Partición 1] - Key: usuario-2 -> Diana
+Recibido Voto #23 en [Partición 1] - Key: usuario-2 -> Charlie
+Recibido Voto #24 en [Partición 1] - Key: usuario-1 -> Alice
+\end{Verbatim}
+\textbf{Captura: consumidor 3}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Centro de Escrutinio iniciado. Esperando votos...
+Recibido Voto #4 en [Partición 2] - Key: usuario-5 -> Charlie
+Recibido Voto #7 en [Partición 2] - Key: usuario-5 -> Charlie
+Recibido Voto #10 en [Partición 2] - Key: usuario-5 -> Bob
+Recibido Voto #11 en [Partición 2] - Key: usuario-3 -> Charlie
+Recibido Voto #16 en [Partición 2] - Key: usuario-3 -> Alice
+\end{Verbatim}
+Se observa que cada consumidor atiende una partici\'on distinta y que un mismo usuario (\emph{key}) siempre llega al mismo consumidor.
+
+\section{Actividad 1: enriquecimiento de datos en vuelo}
+El productor env\'ia solo \texttt{sensor\_id} y \texttt{temperatura} cada 2 s; el consumidor a\~nade \texttt{ubicacion}, \texttt{responsable} y \texttt{timestamp} y guarda en MongoDB (\texttt{telemetria\_enriquecida}).
+\textbf{Codigo} (\texttt{actividad1/productor\_iot.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Actividad 1: sensores IoT. Solo envia lo minimo (id + temperatura bruta) al topic telemetria-iot cada 2 s."""
+import json, os, random, time
+from kafka import KafkaProducer
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+producer = KafkaProducer(bootstrap_servers=[BOOT],
+                         value_serializer=lambda v: json.dumps(v).encode("utf-8"))
+
+print("  Productor IoT iniciado (topic telemetria-iot)")
+while True:
+    mensaje = {"sensor_id": f"S-{random.randint(1, 4):02d}",
+               "temperatura": round(random.uniform(15, 38), 1)}
+    producer.send("telemetria-iot", mensaje)
+    print(f"Enviado: {mensaje}")
+    time.sleep(2)
+\end{Verbatim}
+\textbf{Codigo} (\texttt{actividad1/consumidor\_iot.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Actividad 1: lee telemetria-iot, enriquece con ubicacion/responsable/timestamp y guarda en MongoDB."""
+import json, os
+from datetime import datetime
+from kafka import KafkaConsumer
+from pymongo import MongoClient
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+MONGO = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
+
+sensores_info = {
+    "S-01": {"ubicacion": "Invernadero Norte",  "responsable": "Ana"},
+    "S-02": {"ubicacion": "Invernadero Sur",    "responsable": "Pedro"},
+    "S-03": {"ubicacion": "Almacén Semillas",   "responsable": "Laura"},
+    "S-04": {"ubicacion": "Zona de Cuarentena", "responsable": "Marc"},
+}
+
+coleccion = MongoClient(MONGO)["kafka_practica"]["telemetria_enriquecida"]
+consumer = KafkaConsumer("telemetria-iot", bootstrap_servers=[BOOT], group_id="grupo-iot",
+                         auto_offset_reset="earliest",
+                         value_deserializer=lambda m: json.loads(m.decode("utf-8")))
+
+print("  Consumidor IoT: enriqueciendo y guardando en MongoDB (telemetria_enriquecida)")
+for msg in consumer:
+    doc = dict(msg.value)
+    doc.update(sensores_info.get(doc["sensor_id"], {"ubicacion": "Desconocida", "responsable": "N/A"}))
+    doc["timestamp"] = datetime.now().isoformat(timespec="seconds")
+    coleccion.insert_one(doc)
+    doc.pop("_id", None)
+    print(f"Guardado: {doc}")
+\end{Verbatim}
+\textbf{Captura: productor IoT}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Productor IoT iniciado (topic telemetria-iot)
+Enviado: {'sensor_id': 'S-03', 'temperatura': 15.5}
+Enviado: {'sensor_id': 'S-04', 'temperatura': 28.7}
+Enviado: {'sensor_id': 'S-02', 'temperatura': 21.2}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 36.1}
+Enviado: {'sensor_id': 'S-01', 'temperatura': 31.9}
+   [... 9 lineas omitidas ...]
+Enviado: {'sensor_id': 'S-01', 'temperatura': 28.7}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 34.6}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 30.7}
+\end{Verbatim}
+\textbf{Captura: consumidor IoT (enriquecido)}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Consumidor IoT: enriqueciendo y guardando en MongoDB (telemetria_enriquecida)
+Guardado: {'sensor_id': 'S-03', 'temperatura': 15.5, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:32'}
+Guardado: {'sensor_id': 'S-04', 'temperatura': 28.7, 'ubicacion': 'Zona de Cuarentena', 'responsable': 'Marc', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-02', 'temperatura': 21.2, 'ubicacion': 'Invernadero Sur', 'responsable': 'Pedro', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 36.1, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-01', 'temperatura': 31.9, 'ubicacion': 'Invernadero Norte', 'responsable': 'Ana', 'timestamp': '2026-12-08T23:45:36'}
+   [... 9 lineas omitidas ...]
+Guardado: {'sensor_id': 'S-01', 'temperatura': 28.7, 'ubicacion': 'Invernadero Norte', 'responsable': 'Ana', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 34.6, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 30.7, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+\end{Verbatim}
+\textbf{Captura: colecci\'on MongoDB \texttt{telemetria\_enriquecida} (m\'as de 10 documentos)}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Documentos: 17
+{
+  sensor_id: 'S-03',
+  temperatura: 15.5,
+  ubicacion: 'Almacén Semillas',
+  responsable: 'Laura',
+  timestamp: '2026-12-08T23:45:32'
+}
+{
+  sensor_id: 'S-04',
+  temperatura: 28.7,
+  ubicacion: 'Zona de Cuarentena',
+  responsable: 'Marc',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-02',
+  temperatura: 21.2,
+  ubicacion: 'Invernadero Sur',
+  responsable: 'Pedro',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-03',
+  temperatura: 36.1,
+  ubicacion: 'Almacén Semillas',
+  responsable: 'Laura',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-01',
+  temperatura: 31.9,
+  ubicacion: 'Invernadero Norte',
+  responsable: 'Ana',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-04',
+  temperatura: 32.5,
+  ubicacion: 'Zona de Cuarentena',
+  responsable: 'Marc',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-03',
+  temperatura: 37.3,
+  ubicacion: 'Almacén Semillas',
+  responsable: 'Laura',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-03',
+  temperatura: 29.7,
+  ubicacion: 'Almacén Semillas',
+  responsable: 'Laura',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-04',
+  temperatura: 16.2,
+  ubicacion: 'Zona de Cuarentena',
+  responsable: 'Marc',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-03',
+  temperatura: 20.4,
+  ubicacion: 'Almacén Semillas',
+  responsable: 'Laura',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-01',
+  temperatura: 29,
+  ubicacion: 'Invernadero Norte',
+  responsable: 'Ana',
+  timestamp: '2026-12-08T23:45:36'
+}
+{
+  sensor_id: 'S-04',
+  temperatura: 33.7,
+  ubicacion: 'Zona de Cuarentena',
+  responsable: 'Marc',
+  timestamp: '2026-12-08T23:45:36'
+}
+\end{Verbatim}
+
+\section{Actividad 2: pipeline de dos topics}
+Tres componentes independientes: el productor publica en \texttt{telemetria-bruta}; el filtro consume y produce, re-publicando en \texttt{alertas-criticas} solo si la temperatura supera 30\,\textdegree{}C; el consumidor guarda ese topic en MongoDB (\texttt{alertas\_temperatura}).
+\textbf{Codigo} (\texttt{actividad2/productor\_sensor.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Actividad 2 (1/3): publica telemetria bruta en telemetria-bruta cada segundo."""
+import json, os, random, time
+from datetime import datetime
+from kafka import KafkaProducer
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+producer = KafkaProducer(bootstrap_servers=[BOOT],
+                         value_serializer=lambda v: json.dumps(v).encode("utf-8"))
+
+print(" Productor de sensores -> telemetria-bruta")
+while True:
+    mensaje = {"sensor_id": f"S-{random.randint(1, 4):02d}",
+               "temperatura": round(random.uniform(15, 38), 1),
+               "timestamp": datetime.now().isoformat(timespec="seconds")}
+    producer.send("telemetria-bruta", mensaje)
+    print(f"Enviado: {mensaje}")
+    time.sleep(1)
+\end{Verbatim}
+\textbf{Codigo} (\texttt{actividad2/filtro\_alertas.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Actividad 2 (2/3): consumidor + productor. Re-publica en alertas-criticas solo temperatura > 30 ºC."""
+import json, os
+from kafka import KafkaConsumer, KafkaProducer
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+UMBRAL = 30
+
+consumer = KafkaConsumer("telemetria-bruta", bootstrap_servers=[BOOT], group_id="grupo-filtro",
+                         auto_offset_reset="latest",
+                         value_deserializer=lambda m: json.loads(m.decode("utf-8")))
+producer = KafkaProducer(bootstrap_servers=[BOOT],
+                         value_serializer=lambda v: json.dumps(v).encode("utf-8"))
+
+print(f" Filtro: telemetria-bruta -> alertas-criticas (temperatura > {UMBRAL} ºC)")
+for msg in consumer:
+    dato = msg.value
+    if dato["temperatura"] > UMBRAL:
+        producer.send("alertas-criticas", dato)
+        print(f" ALERTA  {dato}")
+    else:
+        print(f"   descartado {dato['sensor_id']} {dato['temperatura']} ºC")
+\end{Verbatim}
+\textbf{Codigo} (\texttt{actividad2/consumidor\_mongodb.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Actividad 2 (3/3): lee solo alertas-criticas y las inserta en MongoDB (alertas_temperatura)."""
+import json, os
+from kafka import KafkaConsumer
+from pymongo import MongoClient
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+MONGO = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
+
+coleccion = MongoClient(MONGO)["kafka_practica"]["alertas_temperatura"]
+consumer = KafkaConsumer("alertas-criticas", bootstrap_servers=[BOOT], group_id="grupo-mongodb",
+                         auto_offset_reset="earliest",
+                         value_deserializer=lambda m: json.loads(m.decode("utf-8")))
+
+print("  alertas-criticas -> MongoDB (alertas_temperatura)")
+for msg in consumer:
+    doc = dict(msg.value)
+    coleccion.insert_one(doc)
+    doc.pop("_id", None)
+    print(f"Insertado: {doc}")
+\end{Verbatim}
+\textbf{Captura: productor\_sensor.py}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Productor de sensores -> telemetria-bruta
+Enviado: {'sensor_id': 'S-04', 'temperatura': 27.8, 'timestamp': '2026-12-08T23:50:43'}
+Enviado: {'sensor_id': 'S-04', 'temperatura': 33.5, 'timestamp': '2026-12-08T23:50:44'}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 24.8, 'timestamp': '2026-12-08T23:50:45'}
+Enviado: {'sensor_id': 'S-04', 'temperatura': 30.0, 'timestamp': '2026-12-08T23:50:46'}
+Enviado: {'sensor_id': 'S-04', 'temperatura': 28.4, 'timestamp': '2026-12-08T23:50:47'}
+   [... 67 lineas omitidas ...]
+Enviado: {'sensor_id': 'S-01', 'temperatura': 16.0, 'timestamp': '2026-12-08T23:51:55'}
+Enviado: {'sensor_id': 'S-01', 'temperatura': 15.5, 'timestamp': '2026-12-08T23:51:56'}
+Enviado: {'sensor_id': 'S-02', 'temperatura': 15.8, 'timestamp': '2026-12-08T23:51:57'}
+\end{Verbatim}
+\textbf{Captura: filtro\_alertas.py (alertas y descartados)}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Filtro: telemetria-bruta -> alertas-criticas (temperatura > 30 ºC)
+   descartado S-04 27.8 ºC
+ ALERTA  {'sensor_id': 'S-04', 'temperatura': 33.5, 'timestamp': '2026-12-08T23:50:44'}
+   descartado S-03 24.8 ºC
+   descartado S-04 30.0 ºC
+   descartado S-04 28.4 ºC
+   descartado S-04 23.5 ºC
+   descartado S-04 19.7 ºC
+   descartado S-04 15.0 ºC
+   descartado S-01 29.3 ºC
+   [... 61 lineas omitidas ...]
+   descartado S-01 18.4 ºC
+   descartado S-03 30.0 ºC
+   descartado S-01 16.0 ºC
+   descartado S-01 15.5 ºC
+   descartado S-02 15.8 ºC
+\end{Verbatim}
+\textbf{Captura: consumidor\_mongodb.py}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+alertas-criticas -> MongoDB (alertas_temperatura)
+Insertado: {'sensor_id': 'S-04', 'temperatura': 33.5, 'timestamp': '2026-12-08T23:50:44'}
+Insertado: {'sensor_id': 'S-02', 'temperatura': 32.7, 'timestamp': '2026-12-08T23:50:56'}
+Insertado: {'sensor_id': 'S-04', 'temperatura': 36.2, 'timestamp': '2026-12-08T23:50:58'}
+Insertado: {'sensor_id': 'S-01', 'temperatura': 37.4, 'timestamp': '2026-12-08T23:51:03'}
+Insertado: {'sensor_id': 'S-01', 'temperatura': 33.5, 'timestamp': '2026-12-08T23:51:05'}
+   [... 8 lineas omitidas ...]
+Insertado: {'sensor_id': 'S-02', 'temperatura': 35.8, 'timestamp': '2026-12-08T23:51:48'}
+Insertado: {'sensor_id': 'S-03', 'temperatura': 37.0, 'timestamp': '2026-12-08T23:51:49'}
+Insertado: {'sensor_id': 'S-02', 'temperatura': 30.5, 'timestamp': '2026-12-08T23:51:52'}
+\end{Verbatim}
+\textbf{Captura: MongoDB: solo registros con temperatura > 30 (0 registros $\leq$ 30)}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+Documentos en alertas_temperatura: 16
+Temperatura minima: 30.5
+Registros con temperatura <= 30: 0
+{
+  sensor_id: 'S-04',
+  temperatura: 33.5,
+  timestamp: '2026-12-08T23:50:44'
+}
+{
+  sensor_id: 'S-02',
+  temperatura: 32.7,
+  timestamp: '2026-12-08T23:50:56'
+}
+{
+  sensor_id: 'S-04',
+  temperatura: 36.2,
+  timestamp: '2026-12-08T23:50:58'
+}
+{
+  sensor_id: 'S-01',
+  temperatura: 37.4,
+  timestamp: '2026-12-08T23:51:03'
+}
+{
+  sensor_id: 'S-01',
+  temperatura: 33.5,
+  timestamp: '2026-12-08T23:51:05'
+}
+{
+  sensor_id: 'S-02',
+  temperatura: 36.4,
+  timestamp: '2026-12-08T23:51:08'
+}
+{
+  sensor_id: 'S-04',
+  temperatura: 37.7,
+  timestamp: '2026-12-08T23:51:13'
+}
+{
+  sensor_id: 'S-03',
+  temperatura: 31,
+  timestamp: '2026-12-08T23:51:19'
+}
+{
+  sensor_id: 'S-03',
+  temperatura: 33.6,
+  timestamp: '2026-12-08T23:51:20'
+}
+{
+  sensor_id: 'S-04',
+  temperatura: 35.4,
+  timestamp: '2026-12-08T23:51:24'
+}
+{
+  sensor_id: 'S-04',
+  temperatura: 36.7,
+  timestamp: '2026-12-08T23:51:25'
+}
+{
+  sensor_id: 'S-03',
+  temperatura: 35.6,
+  timestamp: '2026-12-08T23:51:36'
+}
+\end{Verbatim}
+
+\section{Actividad 3: an\'alisis con Spark Structured Streaming}
+Spark lee el topic \texttt{alertas-criticas} con el conector de Kafka. \texttt{spark\_conteo.py} cuenta alertas por sensor (modo \texttt{complete}, cada 5 s) y \texttt{spark\_ventana.py} calcula la temperatura media por sensor en una ventana de 30 s que se desliza cada 10 s, con \emph{watermark} de 30 s (modo \texttt{update}).
+\textbf{Codigo} (\texttt{actividad3/spark\_conteo.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Actividad 3 (A): alertas acumuladas por sensor (complete) cada 5 s. Spark UI en http://localhost:4045"""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from sparkpkg import PKG   # conector Kafka acorde a la version de PySpark
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, from_json
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+OFFSETS = os.environ.get("STARTING_OFFSETS", "latest")   # "earliest" para incluir alertas ya guardadas
+
+spark = (SparkSession.builder.appName("Spark-Conteo").master("local[2]")
+         .config("spark.jars.packages", PKG)
+         .config("spark.jars.ivy", "/opt/ivy")
+         .config("spark.ui.port", "4045")
+         .config("spark.sql.shuffle.partitions", "2").getOrCreate())
+spark.sparkContext.setLogLevel("ERROR")
+
+esquema = StructType([StructField("sensor_id", StringType()),
+                      StructField("temperatura", DoubleType()),
+                      StructField("timestamp", StringType())])
+
+alertas = (spark.readStream.format("kafka")
+           .option("kafka.bootstrap.servers", BOOT)
+           .option("subscribe", "alertas-criticas")
+           .option("startingOffsets", OFFSETS).load()
+           .select(from_json(col("value").cast("string"), esquema).alias("a")).select("a.*"))
+
+conteo = alertas.groupBy("sensor_id").count().orderBy("sensor_id")
+q = (conteo.writeStream.outputMode("complete").format("console")
+     .option("truncate", "false").trigger(processingTime="5 seconds").start())
+print("Spark UI: http://localhost:4045 (pestaña Structured Streaming)", flush=True)
+q.awaitTermination()
+\end{Verbatim}
+\textbf{Codigo} (\texttt{actividad3/spark\_ventana.py}):
+\begin{Verbatim}[fontsize=\tiny,breaklines=true,frame=single]
+"""Actividad 3 (B): temperatura media por sensor, ventana de 30 s cada 10 s, watermark 30 s. Spark UI en http://localhost:4046"""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from sparkpkg import PKG   # conector Kafka acorde a la version de PySpark
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, from_json, to_timestamp, window, avg, round as fround
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType
+
+BOOT = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+OFFSETS = os.environ.get("STARTING_OFFSETS", "latest")
+
+spark = (SparkSession.builder.appName("Spark-Ventana").master("local[2]")
+         .config("spark.jars.packages", PKG)
+         .config("spark.jars.ivy", "/opt/ivy")
+         .config("spark.ui.port", "4046")
+         .config("spark.sql.shuffle.partitions", "2").getOrCreate())
+spark.sparkContext.setLogLevel("ERROR")
+
+esquema = StructType([StructField("sensor_id", StringType()),
+                      StructField("temperatura", DoubleType()),
+                      StructField("timestamp", StringType())])
+
+alertas = (spark.readStream.format("kafka")
+           .option("kafka.bootstrap.servers", BOOT)
+           .option("subscribe", "alertas-criticas")
+           .option("startingOffsets", OFFSETS).load()
+           .select(from_json(col("value").cast("string"), esquema).alias("a")).select("a.*")
+           .withColumn("ts", to_timestamp("timestamp")))      # tiempo del evento = timestamp del mensaje
+
+ventana = (alertas.withWatermark("ts", "30 seconds")
+           .groupBy(window("ts", "30 seconds", "10 seconds"), "sensor_id")
+           .agg(fround(avg("temperatura"), 2).alias("temp_media")))
+q = (ventana.writeStream.outputMode("update").format("console")
+     .option("truncate", "false").trigger(processingTime="5 seconds").start())
+print("Spark UI: http://localhost:4046 (pestaña Structured Streaming)", flush=True)
+q.awaitTermination()
+\end{Verbatim}
+\textbf{Captura: spark\_conteo.py (tabla actualizada)}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+-------------------------------------------
+Batch: 12
+-------------------------------------------
++---------+-----+
+|sensor_id|count|
++---------+-----+
+|S-01     |2    |
+|S-02     |5    |
+|S-03     |4    |
+|S-04     |5    |
++---------+-----+
+\end{Verbatim}
+\textbf{Captura: spark\_conteo.py (primer lote, para comparar el crecimiento)}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+-------------------------------------------
+Batch: 1
+-------------------------------------------
++---------+-----+
+|sensor_id|count|
++---------+-----+
+|S-04     |1    |
++---------+-----+
+\end{Verbatim}
+\textbf{Captura: spark\_ventana.py (tabla actualizada)}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true,frame=single]
+-------------------------------------------
+Batch: 13
+-------------------------------------------
++------------------------------------------+---------+----------+
+|window                                    |sensor_id|temp_media|
++------------------------------------------+---------+----------+
+|{2026-12-08 23:51:40, 2026-12-08 23:52:10}|S-03     |37.0      |
+|{2026-12-08 23:51:30, 2026-12-08 23:52:00}|S-03     |36.3      |
+|{2026-12-08 23:51:20, 2026-12-08 23:51:50}|S-03     |35.4      |
+|{2026-12-08 23:51:40, 2026-12-08 23:52:10}|S-02     |35.55     |
+|{2026-12-08 23:51:30, 2026-12-08 23:52:00}|S-02     |35.55     |
+|{2026-12-08 23:51:20, 2026-12-08 23:51:50}|S-02     |35.55     |
++------------------------------------------+---------+----------+
+
+
+-------------------------------------------
+Batch: 14
+-------------------------------------------
++------------------------------------------+---------+----------+
+|window                                    |sensor_id|temp_media|
++------------------------------------------+---------+----------+
+|{2026-12-08 23:51:50, 2026-12-08 23:52:20}|S-02     |30.5      |
+|{2026-12-08 23:51:40, 2026-12-08 23:52:10}|S-02     |33.87     |
+|{2026-12-08 23:51:30, 2026-12-08 23:52:00}|S-02     |33.87     |
++------------------------------------------+---------+----------+
+
+
+\end{Verbatim}
+
+\section{Conclusiones}
+Kafka desacopla productores y consumidores mediante topics: las particiones permiten paralelizar con consumer groups, la key garantiza el orden por usuario y el rebalanceo reparte la carga si un consumidor cae. El pipeline de dos topics muestra c\'omo un servicio filtra y otro persiste sin conocerse, y Spark Structured Streaming a\~nade an\'alisis agregado y por ventanas de tiempo sobre el mismo flujo, con tolerancia a datos tard\'ios mediante el \emph{watermark}.
+
+\end{document}

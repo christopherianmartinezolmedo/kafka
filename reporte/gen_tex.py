@@ -9,6 +9,7 @@ def leer(ruta):
 
 def limpia(t, cabeza=None, cola=None):
     t = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", t).replace("\r", "")
+    t = t.split("Traceback (most recent call last)")[0]          # corta el KeyboardInterrupt del Ctrl+C automatico
     t = re.sub(r"[^\x00-\u024F\u2000-\u206F]", "", t)       # quita emojis que LaTeX no soporta
     l = [x.rstrip() for x in t.split("\n")]
     l = [x for x in l if "WARN" not in x and "Setting default log" not in x and "log4j" not in x and "sc.setLogLevel" not in x]
@@ -26,6 +27,7 @@ def cod(ruta):
 def cap(archivo, titulo, cabeza=14, cola=10):
     ruta = os.path.join(RAIZ, "capturas", archivo + ".txt")
     t = limpia(open(ruta, encoding="utf8", errors="replace").read(), cabeza, cola) if os.path.exists(ruta) else "(sin captura)"
+    titulo = re.sub(r"(?<!\\)_", r"\\_", titulo)
     return "\\textbf{Captura: %s}\n" % titulo + ver(t)
 
 def img(archivo, titulo):
@@ -40,7 +42,7 @@ def ultimo_batch(archivo, n=1):
         return "(sin captura)"
     t = limpia(open(ruta, encoding="utf8", errors="replace").read())
     partes = re.split(r"(?=^-{20,}\nBatch: )", t, flags=re.M)
-    partes = [p for p in partes if "Batch:" in p]
+    partes = [p for p in partes if "Batch:" in p and len([x for x in p.strip().split("\n") if x.startswith("|")]) > 1]   # solo lotes con filas
     return "\n".join(partes[-n:]) if partes else t
 
 portada = r"""\begin{titlepage}

@@ -31,12 +31,15 @@ mongo 'print("Documentos:", db.telemetria_enriquecida.countDocuments()); db.tele
 echo "== Actividad 2 + 3 (pipeline completo con Spark)"
 limpia
 mongo 'db.alertas_temperatura.drop()' >/dev/null
-run 125 act2_consumidor_mongodb actividad2/consumidor_mongodb.py &
-run 125 act2_filtro actividad2/filtro_alertas.py &
-run 125 act3_conteo actividad3/spark_conteo.py &
-run 125 act3_ventana actividad3/spark_ventana.py &
-sleep 45   # Spark tarda en arrancar
-run 70 act2_productor actividad2/productor_sensor.py
+run 900 act2_consumidor_mongodb actividad2/consumidor_mongodb.py &
+run 900 act2_filtro actividad2/filtro_alertas.py &
+run 900 act3_conteo actividad3/spark_conteo.py &
+run 900 act3_ventana actividad3/spark_ventana.py &
+echo "esperando a que Spark arranque..."
+timeout 420 bash -c 'until grep -q "Spark UI:" capturas/act3_conteo.txt 2>/dev/null && grep -q "Spark UI:" capturas/act3_ventana.txt 2>/dev/null; do sleep 3; done'
+run 75 act2_productor actividad2/productor_sensor.py
+sleep 20                                        # deja que Spark procese los ultimos lotes
+limpia                                          # Ctrl+C a todo
 wait
 mongo 'print("Documentos en alertas_temperatura:", db.alertas_temperatura.countDocuments()); print("Temperatura minima:", db.alertas_temperatura.find().sort({temperatura:1}).limit(1).toArray()[0].temperatura); print("Registros con temperatura <= 30:", db.alertas_temperatura.countDocuments({temperatura:{$lte:30}})); db.alertas_temperatura.find({},{_id:0}).limit(12).forEach(d=>printjson(d))' > capturas/act2_mongo.txt
 echo "Capturas en $PWD/capturas"; ls -la capturas

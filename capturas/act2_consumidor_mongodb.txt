@@ -1,0 +1,17 @@
+🗄️  alertas-criticas -> MongoDB (alertas_temperatura)
+Insertado: {'sensor_id': 'S-04', 'temperatura': 33.5, 'timestamp': '2026-12-08T23:50:44'}
+Insertado: {'sensor_id': 'S-02', 'temperatura': 32.7, 'timestamp': '2026-12-08T23:50:56'}
+Insertado: {'sensor_id': 'S-04', 'temperatura': 36.2, 'timestamp': '2026-12-08T23:50:58'}
+Insertado: {'sensor_id': 'S-01', 'temperatura': 37.4, 'timestamp': '2026-12-08T23:51:03'}
+Insertado: {'sensor_id': 'S-01', 'temperatura': 33.5, 'timestamp': '2026-12-08T23:51:05'}
+Insertado: {'sensor_id': 'S-02', 'temperatura': 36.4, 'timestamp': '2026-12-08T23:51:08'}
+Insertado: {'sensor_id': 'S-04', 'temperatura': 37.7, 'timestamp': '2026-12-08T23:51:13'}
+Insertado: {'sensor_id': 'S-03', 'temperatura': 31.0, 'timestamp': '2026-12-08T23:51:19'}
+Insertado: {'sensor_id': 'S-03', 'temperatura': 33.6, 'timestamp': '2026-12-08T23:51:20'}
+Insertado: {'sensor_id': 'S-04', 'temperatura': 35.4, 'timestamp': '2026-12-08T23:51:24'}
+Insertado: {'sensor_id': 'S-04', 'temperatura': 36.7, 'timestamp': '2026-12-08T23:51:25'}
+Insertado: {'sensor_id': 'S-03', 'temperatura': 35.6, 'timestamp': '2026-12-08T23:51:36'}
+Insertado: {'sensor_id': 'S-02', 'temperatura': 35.3, 'timestamp': '2026-12-08T23:51:42'}
+Insertado: {'sensor_id': 'S-02', 'temperatura': 35.8, 'timestamp': '2026-12-08T23:51:48'}
+Insertado: {'sensor_id': 'S-03', 'temperatura': 37.0, 'timestamp': '2026-12-08T23:51:49'}
+Insertado: {'sensor_id': 'S-02', 'temperatura': 30.5, 'timestamp': '2026-12-08T23:51:52'}

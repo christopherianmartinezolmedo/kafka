@@ -1,0 +1,22 @@
+🌡️  Productor IoT iniciado (topic telemetria-iot)
+Enviado: {'sensor_id': 'S-03', 'temperatura': 15.5}
+Enviado: {'sensor_id': 'S-04', 'temperatura': 28.7}
+Enviado: {'sensor_id': 'S-02', 'temperatura': 21.2}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 36.1}
+Enviado: {'sensor_id': 'S-01', 'temperatura': 31.9}
+Enviado: {'sensor_id': 'S-04', 'temperatura': 32.5}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 37.3}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 29.7}
+Enviado: {'sensor_id': 'S-04', 'temperatura': 16.2}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 20.4}
+Enviado: {'sensor_id': 'S-01', 'temperatura': 29.0}
+Enviado: {'sensor_id': 'S-04', 'temperatura': 33.7}
+Enviado: {'sensor_id': 'S-02', 'temperatura': 32.5}
+Enviado: {'sensor_id': 'S-02', 'temperatura': 15.4}
+Enviado: {'sensor_id': 'S-01', 'temperatura': 28.7}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 34.6}
+Enviado: {'sensor_id': 'S-03', 'temperatura': 30.7}
+Traceback (most recent call last):
+  File "/work/actividad1/productor_iot.py", line 15, in <module>
+    time.sleep(2)
+KeyboardInterrupt

@@ -1,0 +1,76 @@
+🔎 Filtro: telemetria-bruta -> alertas-criticas (temperatura > 30 ºC)
+   descartado S-04 27.8 ºC
+🚨 ALERTA  {'sensor_id': 'S-04', 'temperatura': 33.5, 'timestamp': '2026-12-08T23:50:44'}
+   descartado S-03 24.8 ºC
+   descartado S-04 30.0 ºC
+   descartado S-04 28.4 ºC
+   descartado S-04 23.5 ºC
+   descartado S-04 19.7 ºC
+   descartado S-04 15.0 ºC
+   descartado S-01 29.3 ºC
+   descartado S-02 16.3 ºC
+   descartado S-01 25.4 ºC
+   descartado S-01 30.0 ºC
+   descartado S-02 15.8 ºC
+🚨 ALERTA  {'sensor_id': 'S-02', 'temperatura': 32.7, 'timestamp': '2026-12-08T23:50:56'}
+   descartado S-01 26.2 ºC
+🚨 ALERTA  {'sensor_id': 'S-04', 'temperatura': 36.2, 'timestamp': '2026-12-08T23:50:58'}
+   descartado S-03 17.6 ºC
+   descartado S-03 19.8 ºC
+   descartado S-01 18.9 ºC
+   descartado S-04 15.4 ºC
+🚨 ALERTA  {'sensor_id': 'S-01', 'temperatura': 37.4, 'timestamp': '2026-12-08T23:51:03'}
+   descartado S-02 16.6 ºC
+🚨 ALERTA  {'sensor_id': 'S-01', 'temperatura': 33.5, 'timestamp': '2026-12-08T23:51:05'}
+   descartado S-01 22.4 ºC
+   descartado S-03 22.8 ºC
+🚨 ALERTA  {'sensor_id': 'S-02', 'temperatura': 36.4, 'timestamp': '2026-12-08T23:51:08'}
+   descartado S-03 18.2 ºC
+   descartado S-03 28.7 ºC
+   descartado S-03 22.2 ºC
+   descartado S-03 25.0 ºC
+🚨 ALERTA  {'sensor_id': 'S-04', 'temperatura': 37.7, 'timestamp': '2026-12-08T23:51:13'}
+   descartado S-03 18.2 ºC
+   descartado S-04 29.4 ºC
+   descartado S-01 30.0 ºC
+   descartado S-04 23.4 ºC
+   descartado S-01 26.6 ºC
+🚨 ALERTA  {'sensor_id': 'S-03', 'temperatura': 31.0, 'timestamp': '2026-12-08T23:51:19'}
+🚨 ALERTA  {'sensor_id': 'S-03', 'temperatura': 33.6, 'timestamp': '2026-12-08T23:51:20'}
+   descartado S-03 17.0 ºC
+   descartado S-01 23.2 ºC
+   descartado S-01 19.4 ºC
+🚨 ALERTA  {'sensor_id': 'S-04', 'temperatura': 35.4, 'timestamp': '2026-12-08T23:51:24'}
+🚨 ALERTA  {'sensor_id': 'S-04', 'temperatura': 36.7, 'timestamp': '2026-12-08T23:51:25'}
+   descartado S-03 19.9 ºC
+   descartado S-03 28.6 ºC
+   descartado S-01 15.3 ºC
+   descartado S-04 22.7 ºC
+   descartado S-03 27.0 ºC
+   descartado S-04 23.9 ºC
+   descartado S-02 27.4 ºC
+   descartado S-02 22.1 ºC
+   descartado S-02 21.3 ºC
+   descartado S-01 29.0 ºC
+🚨 ALERTA  {'sensor_id': 'S-03', 'temperatura': 35.6, 'timestamp': '2026-12-08T23:51:36'}
+   descartado S-01 23.6 ºC
+   descartado S-01 20.5 ºC
+   descartado S-01 19.2 ºC
+   descartado S-01 20.0 ºC
+   descartado S-02 17.9 ºC
+🚨 ALERTA  {'sensor_id': 'S-02', 'temperatura': 35.3, 'timestamp': '2026-12-08T23:51:42'}
+   descartado S-01 23.8 ºC
+   descartado S-02 19.9 ºC
+   descartado S-01 19.2 ºC
+   descartado S-03 19.6 ºC
+   descartado S-04 22.0 ºC
+🚨 ALERTA  {'sensor_id': 'S-02', 'temperatura': 35.8, 'timestamp': '2026-12-08T23:51:48'}
+🚨 ALERTA  {'sensor_id': 'S-03', 'temperatura': 37.0, 'timestamp': '2026-12-08T23:51:49'}
+   descartado S-02 15.9 ºC
+   descartado S-04 29.9 ºC
+🚨 ALERTA  {'sensor_id': 'S-02', 'temperatura': 30.5, 'timestamp': '2026-12-08T23:51:52'}
+   descartado S-01 18.4 ºC
+   descartado S-03 30.0 ºC
+   descartado S-01 16.0 ºC
+   descartado S-01 15.5 ºC
+   descartado S-02 15.8 ºC

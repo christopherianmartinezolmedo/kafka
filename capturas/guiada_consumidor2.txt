@@ -1,0 +1,40 @@
+📊 Centro de Escrutinio iniciado. Esperando votos...
+Recibido Voto #2 en [Partición 1] - Key: usuario-1 -> Bob
+Recibido Voto #3 en [Partición 1] - Key: usuario-1 -> Charlie
+Recibido Voto #5 en [Partición 1] - Key: usuario-2 -> Alice
+Recibido Voto #6 en [Partición 1] - Key: usuario-1 -> Bob
+Recibido Voto #12 en [Partición 1] - Key: usuario-2 -> Charlie
+Recibido Voto #13 en [Partición 1] - Key: usuario-1 -> Diana
+Recibido Voto #14 en [Partición 1] - Key: usuario-2 -> Diana
+Recibido Voto #15 en [Partición 1] - Key: usuario-1 -> Bob
+Recibido Voto #17 en [Partición 1] - Key: usuario-2 -> Diana
+Recibido Voto #20 en [Partición 1] - Key: usuario-2 -> Charlie
+Recibido Voto #22 en [Partición 1] - Key: usuario-2 -> Diana
+Recibido Voto #23 en [Partición 1] - Key: usuario-2 -> Charlie
+Recibido Voto #24 en [Partición 1] - Key: usuario-1 -> Alice
+Traceback (most recent call last):
+  File "/work/practica_guiada/consumidor_votos.py", line 15, in <module>
+    for mensaje in consumer:
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 1203, in __next__
+    return self.next_v2()
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 1211, in next_v2
+    return next(self._iterator)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 1126, in _message_generator_v2
+    record_map = self.poll(timeout_ms=timeout_ms, update_offsets=False)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 663, in poll
+    records = self._poll_once(remaining, max_records, update_offsets=update_offsets)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 712, in _poll_once
+    self._client.poll(timeout_ms=timeout_ms)
+  File "/usr/local/lib/python3.11/site-packages/kafka/client_async.py", line 601, in poll
+    self._poll(timeout / 1000)
+  File "/usr/local/lib/python3.11/site-packages/kafka/client_async.py", line 633, in _poll
+    ready = self._selector.select(timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/selectors.py", line 468, in select
+    fd_event_list = self._selector.poll(timeout, max_ev)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

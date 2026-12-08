@@ -1,0 +1,29 @@
+📱 App de Votación iniciada. Enviando votos...
+Enviado usuario-4: {'id_voto': 1, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 2, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 3, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-5: {'id_voto': 4, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 5, 'candidato': 'Alice', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 6, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-5: {'id_voto': 7, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-4: {'id_voto': 8, 'candidato': 'Diana', 'origen': 'App iOS'}
+Enviado usuario-4: {'id_voto': 9, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-5: {'id_voto': 10, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-3: {'id_voto': 11, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 12, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 13, 'candidato': 'Diana', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 14, 'candidato': 'Diana', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 15, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-3: {'id_voto': 16, 'candidato': 'Alice', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 17, 'candidato': 'Diana', 'origen': 'App iOS'}
+Enviado usuario-4: {'id_voto': 18, 'candidato': 'Bob', 'origen': 'App iOS'}
+Enviado usuario-4: {'id_voto': 19, 'candidato': 'Alice', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 20, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-4: {'id_voto': 21, 'candidato': 'Diana', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 22, 'candidato': 'Diana', 'origen': 'App iOS'}
+Enviado usuario-2: {'id_voto': 23, 'candidato': 'Charlie', 'origen': 'App iOS'}
+Enviado usuario-1: {'id_voto': 24, 'candidato': 'Alice', 'origen': 'App iOS'}
+Traceback (most recent call last):
+  File "/work/practica_guiada/productor_votos.py", line 18, in <module>
+    time.sleep(1)
+KeyboardInterrupt

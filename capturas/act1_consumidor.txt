@@ -1,0 +1,44 @@
+🗄️  Consumidor IoT: enriqueciendo y guardando en MongoDB (telemetria_enriquecida)
+Guardado: {'sensor_id': 'S-03', 'temperatura': 15.5, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:32'}
+Guardado: {'sensor_id': 'S-04', 'temperatura': 28.7, 'ubicacion': 'Zona de Cuarentena', 'responsable': 'Marc', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-02', 'temperatura': 21.2, 'ubicacion': 'Invernadero Sur', 'responsable': 'Pedro', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 36.1, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-01', 'temperatura': 31.9, 'ubicacion': 'Invernadero Norte', 'responsable': 'Ana', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-04', 'temperatura': 32.5, 'ubicacion': 'Zona de Cuarentena', 'responsable': 'Marc', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 37.3, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 29.7, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-04', 'temperatura': 16.2, 'ubicacion': 'Zona de Cuarentena', 'responsable': 'Marc', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 20.4, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-01', 'temperatura': 29.0, 'ubicacion': 'Invernadero Norte', 'responsable': 'Ana', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-04', 'temperatura': 33.7, 'ubicacion': 'Zona de Cuarentena', 'responsable': 'Marc', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-02', 'temperatura': 32.5, 'ubicacion': 'Invernadero Sur', 'responsable': 'Pedro', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-02', 'temperatura': 15.4, 'ubicacion': 'Invernadero Sur', 'responsable': 'Pedro', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-01', 'temperatura': 28.7, 'ubicacion': 'Invernadero Norte', 'responsable': 'Ana', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 34.6, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+Guardado: {'sensor_id': 'S-03', 'temperatura': 30.7, 'ubicacion': 'Almacén Semillas', 'responsable': 'Laura', 'timestamp': '2026-12-08T23:45:36'}
+Traceback (most recent call last):
+  File "/work/actividad1/consumidor_iot.py", line 23, in <module>
+    for msg in consumer:
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 1203, in __next__
+    return self.next_v2()
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 1211, in next_v2
+    return next(self._iterator)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 1126, in _message_generator_v2
+    record_map = self.poll(timeout_ms=timeout_ms, update_offsets=False)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 663, in poll
+    records = self._poll_once(remaining, max_records, update_offsets=update_offsets)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/kafka/consumer/group.py", line 712, in _poll_once
+    self._client.poll(timeout_ms=timeout_ms)
+  File "/usr/local/lib/python3.11/site-packages/kafka/client_async.py", line 601, in poll
+    self._poll(timeout / 1000)
+  File "/usr/local/lib/python3.11/site-packages/kafka/client_async.py", line 633, in _poll
+    ready = self._selector.select(timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/selectors.py", line 468, in select
+    fd_event_list = self._selector.poll(timeout, max_ev)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

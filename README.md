@@ -49,5 +49,25 @@ Spark lee con `startingOffsets=latest` (solo alertas nuevas). Para incluir las y
 `docker exec -e STARTING_OFFSETS=earliest -it kafka-app python -u actividad3/spark_conteo.py`.
 El conector `spark-sql-kafka` (versión acorde a PySpark, ver `sparkpkg.py`) ya viene precargado en la imagen.
 
+## Preparar la presentación
+1. `./presentar.sh` levanta todo y abre 4 terminales en vivo. **Spark tarda 1-3 min** en mostrar su primera tabla (arranque de la JVM); conviene lanzarlo con tiempo.
+2. Acomoda las ventanas con Super + flechas (GNOME ignora la posición pedida).
+3. Spark UI: http://localhost:4045 (conteo) y http://localhost:4046 (ventana). `./mongo.sh` muestra las alertas guardadas.
+4. Al terminar: `./detener.sh`.
+
+El conector de Kafka para Spark viene precargado en la imagen, así que la demo no necesita internet una vez construida.
+
+## Imagen Docker y entorno
+Por defecto `docker compose build` parte de `python:3.11-slim` e instala Java y PySpark desde PyPI.
+Si ya tienes una imagen con PySpark y Java, úsala para no descargarlo de nuevo:
+
+```bash
+echo "SPARK_BASE=mi-imagen-con-pyspark" > .env     # .env no se sube al repositorio
+```
+
+## Reporte
+`reporte/` contiene la fuente LaTeX (`main.tex`), `gen_tex.py` (arma el reporte con las salidas de `capturas/`) y
+`capturar.sh` (ejecuta todo y regenera `capturas/`). El PDF final no se versiona (`*.pdf` en `.gitignore`).
+
 ## Puertos
 `9092` Kafka · `27017` MongoDB · `4045` Spark UI (conteo) · `4046` Spark UI (ventana)
